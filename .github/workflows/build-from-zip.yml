@@ -1,0 +1,47 @@
+name: Build Hub HPJRM APK from project ZIP
+
+on:
+  push:
+    paths:
+      - 'Hub-HPJRM-Android-proyecto.zip'
+      - '.github/workflows/build-from-zip.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v3
+      - name: Extract project
+        run: |
+          unzip -q Hub-HPJRM-Android-proyecto.zip -d extracted
+          test -f extracted/Hub-HPJRM-Android/package.json
+      - name: Install and prepare Android
+        working-directory: extracted/Hub-HPJRM-Android
+        run: |
+          npm install
+          npx cap add android
+          npx cap sync android
+      - name: Build APK
+        working-directory: extracted/Hub-HPJRM-Android/android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Hub-HPJRM-debug-APK
+          path: extracted/Hub-HPJRM-Android/android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14
